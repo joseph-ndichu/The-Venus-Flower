@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Venus Flower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#05040b;
+    --ink:#f3e9dc;
+    --muted:rgba(243,233,220,.58);
+    --gold:#f5c97a;
+    --rose:#ff8fc0;
+    --glass:rgba(22,16,40,.48);
+    --edge:rgba(255,255,255,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+    font-family:Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;
+    background:radial-gradient(ellipse at 50% 42%,#1d1033 0%,#0c0719 48%,#05040b 100%)}
+  canvas.grab{cursor:grabbing}
+  .vignette{position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(0,0,0,.7) 100%)}
+
+  header{position:fixed;top:clamp(16px,4vw,44px);left:clamp(16px,4vw,52px);
+    max-width:min(400px,calc(100vw - 32px));pointer-events:none;
+    animation:rise 1.6s cubic-bezier(.2,.7,.2,1) both}
+  .eyebrow{font-size:10.5px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);opacity:.85}
+  h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:300;font-style:italic;
+    font-size:clamp(36px,5.2vw,64px);line-height:.95;margin:.32em 0 .32em;
+    background:linear-gradient(95deg,#ffe0a8 0%,#ff9ec9 55%,#c8a8ff 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(15px,1.5vw,19px);
+    color:var(--muted);line-height:1.45}
+
+  .stats{position:fixed;top:clamp(16px,4vw,44px);right:clamp(16px,4vw,52px);text-align:right;
+    font-family:'Cormorant Garamond',Georgia,serif;pointer-events:none;
+    animation:rise 1.6s .2s cubic-bezier(.2,.7,.2,1) both}
+  .stats .big{font-size:clamp(28px,3.4vw,44px);font-weight:300;letter-spacing:.02em}
+  .stats .big small{font-size:.45em;color:var(--muted);letter-spacing:.2em;text-transform:uppercase;
+    font-family:Inter,sans-serif;margin-left:.4em}
+  .stats .row{font-family:Inter,sans-serif;font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--muted);margin-top:6px}
+  .stats .row b{color:var(--ink);font-weight:500}
+  .done{color:var(--gold)!important;opacity:0;transition:opacity 1.2s}
+  .done.show{opacity:1}
+
+  .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(clamp(14px,3vw,30px) + 68px);
+    font:500 10.5px Inter,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);
+    pointer-events:none;transition:opacity 1.5s;white-space:nowrap}
+  .hint.gone{opacity:0}
+
+  nav{position:fixed;left:50%;bottom:clamp(14px,3vw,30px);transform:translateX(-50%);
+    display:flex;align-items:center;gap:8px;padding:7px;border-radius:999px;
+    background:var(--glass);border:1px solid var(--edge);
+    backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+    box-shadow:0 10px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);
+    width:max-content;max-width:calc(100vw - 32px);flex-wrap:wrap;justify-content:center;
+    animation:riseNav 1.6s .35s cubic-bezier(.2,.7,.2,1) both}
+  .seg{display:flex;background:rgba(0,0,0,.25);border-radius:999px;padding:3px}
+  button{font:500 11.5px/1 Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;
+    color:var(--muted);background:transparent;border:0;border-radius:999px;padding:10px 13px;
+    cursor:pointer;transition:color .3s,background .3s}
+  button:hover{color:var(--ink)}
+  button:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+  .seg button.on{color:#1a0f22;background:linear-gradient(95deg,#ffd9a0,#ff9ec9)}
+  .speed{display:flex;align-items:center;gap:10px;padding:0 6px;font:500 11px Inter,sans-serif;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:84px;height:2px;
+    background:linear-gradient(90deg,var(--gold),var(--rose));border-radius:2px;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:#fff;box-shadow:0 0 12px var(--rose);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;
+    background:#fff;box-shadow:0 0 12px var(--rose);cursor:pointer}
+
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes riseNav{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+
+  @media (max-width:1100px), (max-height:720px){ header p{display:none} }
+  @media (max-width:640px){
+    .stats{top:auto;bottom:178px;right:16px}
+    .hint{bottom:150px}
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Three-dimensional Venus flower; drag to rotate, scroll to zoom"></canvas>
+<div class="vignette"></div>
+
+<header>
+  <div class="eyebrow">Pentagramma Veneris</div>
+  <h1>The Venus Flower</h1>
+  <p>Venus circles the Sun thirteen times while Earth circles it eight.
+     Over those eight years the two planets draw a five-petalled rose.</p>
+</header>
+
+<div class="stats" aria-live="polite">
+  <div class="big"><span id="year">0.00</span><small>years</small></div>
+  <div class="row">Earth <b id="eo">0.0</b> · Venus <b id="vo">0.0</b> orbits</div>
+  <div class="row done" id="done">The rose is complete · 13 : 8</div>
+</div>
+
+<div class="hint" id="hint">Drag to orbit · Scroll to zoom</div>
+
+<nav>
+  <div class="seg" role="group" aria-label="View">
+    <button data-mode="dance" class="on">Dance</button>
+    <button data-mode="rose">Rose</button>
+  </div>
+  <div class="seg" role="group" aria-label="Shape">
+    <button data-shape="flat">Flat</button>
+    <button data-shape="bloom" class="on">Bloom</button>
+    <button data-shape="time">Time</button>
+  </div>
+  <label class="speed">Speed <input id="speed" type="range" min="1" max="30" value="5"></label>
+  <button id="replay">Replay</button>
+  <button id="save">Save</button>
+</nav>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const cv = $('scene'), ctx = cv.getContext('2d');
+
+  // ---------- orbital model (days, AU) ----------
+  const TE = 365.256, TV = 224.701, RE = 1, RV = 0.7233;
+  const CYCLE = TE * 8, LINE_STEP = 3.2, ROSE_STEP = 0.6, ROT = -Math.PI / 2;
+  const GEO = (RE + RV) / 1.1;                 // normalise geocentric path to radius 1.1
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const earth = d => { const a = 2*Math.PI*d/TE + ROT; return [RE*Math.cos(a), RE*Math.sin(a)]; };
+  const venus = d => { const a = 2*Math.PI*d/TV + ROT; return [RV*Math.cos(a), RV*Math.sin(a)]; };
+  const hue   = d => (328 + (Math.min(d, CYCLE) / CYCLE) * 92) % 360;   // rose -> gold
+  const zTime = d => (Math.min(d, CYCLE) / CYCLE - 0.5) * 1.5;           // eight years stacked upward
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // Precomputed geometry for one full 8-year cycle
+  const chords = [];
+  for (let i = 0, d = 0; d <= CYCLE; i++, d = i * LINE_STEP) {
+    const e = earth(d), v = venus(d);
+    chords.push({ d, ex:e[0], ey:e[1], vx:v[0], vy:v[1],
+      len: Math.hypot(v[0]-e[0], v[1]-e[1]), zt: zTime(d), col: `hsl(${hue(d)},95%,72%)` });
+  }
+  const geoPt = d => { const e = earth(d), v = venus(d);
+    const x = (v[0]-e[0]) / GEO, y = (v[1]-e[1]) / GEO; return { d, x, y, r: Math.hypot(x, y), zt: zTime(d) }; };
+  const rose = [];
+  for (let i = 0, d = 0; d <= CYCLE; i++, d = i * ROSE_STEP) rose.push(geoPt(d));
+  const RP = new Float32Array(rose.length * 3);
+
+  // ---------- state ----------
+  let W, H, DPR, cx, cy, S;
+  let mode = 'dance', shape = 'bloom', t = 0, speed = 5, last = performance.now();
+  let yaw = 0.5, pitch = 0.95, zoom = 1, lastInteract = -1e9;
+  const wt = { bloom: 1, time: 0 }, target = { bloom: 1, time: 0 };
+  let stars = [];
+
+  // ---------- camera ----------
+  const DIST = 4.2;
+  let cY, sY, cP, sP;
+  const P = [0, 0, 0, 1];
+  function proj(x, y, z, out) {
+    const x1 = x*cY - y*sY, y1 = x*sY + y*cY;
+    const sy = y1*cP - z*sP, dz = y1*sP + z*cP;
+    const f = DIST / (DIST - dz);
+    out[0] = cx + x1*S*f; out[1] = cy + sy*S*f; out[2] = dz; out[3] = f;
+    return out;
+  }
+  const fog = dz => 0.28 + 0.72 * clamp((dz + 1.6) / 3.2, 0, 1);
+
+  // Shape functions (blended by weights so shapes morph smoothly)
+  const roseZ = p => wt.bloom * (0.78 * (p.r/1.1) ** 2 - 0.32) + wt.time * p.zt;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(1, innerWidth); H = Math.max(1, innerHeight);
+    cv.width = W * DPR; cv.height = H * DPR;
+    cx = W / 2; cy = H / 2 - 18;
+    if (!stars.length) makeStars();
+  }
+  const scale = () => Math.max(120, Math.min(W, H - 140)) * 0.37 * zoom;
+
+  function makeStars() {
+    stars = Array.from({ length: 2600 }, () => {
+      const u = Math.random()*2 - 1, th = Math.random()*Math.PI*2, s = Math.sqrt(1 - u*u);
+      return { x: s*Math.cos(th), y: s*Math.sin(th), z: u, r: Math.random()**3 * 1.5 + .35,
+               p: Math.random()*6.28, sp: Math.random()*.0022 + .0006, h: 200 + Math.random()*90 };
+    });
+  }
+
+  function restart() { t = reduce ? CYCLE : 0; $('done').classList.remove('show'); }
+
+  // ---------- drawing ----------
+  function drawStars(now) {
+    const focal = Math.max(W, H) * 0.75;
+    for (const s of stars) {
+      const x1 = s.x*cY - s.y*sY, y1 = s.x*sY + s.y*cY;
+      const sy = y1*cP - s.z*sP, dz = y1*sP + s.z*cP;
+      if (dz > -0.15) continue;                         // behind the camera
+      const px = cx + x1 / -dz * focal, py = cy + sy / -dz * focal;
+      if (px < -4 || py < -4 || px > W + 4 || py > H + 4) continue;
+      ctx.globalAlpha = (0.25 + 0.75 * Math.abs(Math.sin(s.p + now*s.sp))) * 0.75;
+      ctx.fillStyle = `hsl(${s.h},70%,90%)`;
+      const r = s.r;
+      if (r < 0.9) ctx.fillRect(px, py, r*1.4, r*1.4);
+      else { ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); }
+    }
+  }
+
+  function glowDot(x, y, r, rgb) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r*5);
+    g.addColorStop(0, `rgba(${rgb},1)`); g.addColorStop(.25, `rgba(${rgb},.35)`); g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.globalAlpha = 1; ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r*5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, r*.55, 0, 7); ctx.fill();
+  }
+
+  function ring(radius, z, color, alpha) {
+    ctx.beginPath();
+    for (let i = 0; i <= 96; i++) {
+      const a = i / 96 * Math.PI * 2;
+      proj(radius*Math.cos(a), radius*Math.sin(a), z, P);
+      i ? ctx.lineTo(P[0], P[1]) : ctx.moveTo(P[0], P[1]);
+    }
+    ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.stroke();
+  }
+
+  function axis(alpha) {
+    if (alpha < 0.01) return;
+    const a = proj(0, 0, -0.8, [0,0,0,0]), b = proj(0, 0, 0.8, [0,0,0,0]);
+    const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]);
+    g.addColorStop(0, 'rgba(255,150,200,0)'); g.addColorStop(.5, 'rgba(255,210,170,.5)'); g.addColorStop(1, 'rgba(255,150,200,0)');
+    ctx.globalAlpha = alpha; ctx.strokeStyle = g; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+  }
+
+  function drawDance(now) {
+    const n = Math.min(chords.length, Math.floor(t / LINE_STEP) + 1);
+    ctx.lineWidth = 0.8; ctx.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const c = chords[i];
+      const zb = c.zt * wt.time, lift = 0.62 * c.len * wt.bloom;
+      const segs = lift > 0.004 ? 10 : 1;
+      let fz = 0;
+      ctx.beginPath();
+      for (let k = 0; k <= segs; k++) {
+        const u = k / segs;
+        proj(c.ex + (c.vx - c.ex)*u, c.ey + (c.vy - c.ey)*u, zb + lift*4*u*(1-u), P);
+        k ? ctx.lineTo(P[0], P[1]) : ctx.moveTo(P[0], P[1]);
+        fz += P[2];
+      }
+      const fresh = n - i < 6 ? 2.2 : 1;                 // newest chords flare briefly
+      ctx.globalAlpha = Math.min(1, 0.27 * fog(fz / (segs + 1)) * fresh);
+      ctx.strokeStyle = c.col; ctx.stroke();
+    }
+
+    // orbits, sun and planets
+    const tz = zTime(t) * wt.time;
+    ring(RE, tz, 'rgb(150,200,255)', .2);
+    ring(RV, tz, 'rgb(255,210,150)', .2);
+    axis(wt.time * .6);
+
+    proj(0, 0, tz, P);
+    const pulse = 1 + Math.sin(now * .002) * .06, sr = S * .17 * P[3] * pulse;
+    const sg = ctx.createRadialGradient(P[0], P[1], 0, P[0], P[1], sr);
+    sg.addColorStop(0, 'rgba(255,246,220,.95)'); sg.addColorStop(.12, 'rgba(255,200,120,.55)');
+    sg.addColorStop(.45, 'rgba(255,120,90,.12)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(P[0], P[1], sr, 0, 7); ctx.fill();
+
+    const e = earth(t), v = venus(t);
+    const E = proj(e[0], e[1], tz, [0,0,0,0]), V = proj(v[0], v[1], tz, [0,0,0,0]);
+    ctx.globalAlpha = .55; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(E[0], E[1]); ctx.lineTo(V[0], V[1]); ctx.stroke();
+    glowDot(E[0], E[1], 5 * E[3], '120,200,255');
+    glowDot(V[0], V[1], 5 * V[3], '255,205,130');
+  }
+
+  function drawRose() {
+    const n = Math.min(rose.length, Math.floor(t / ROSE_STEP) + 1);
+    for (let i = 0; i < n; i++) {
+      const p = rose[i]; proj(p.x, p.y, roseZ(p), P);
+      RP[i*3] = P[0]; RP[i*3+1] = P[1]; RP[i*3+2] = P[2];
+    }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const CH = 36;
+    for (const [lw, a, l] of [[10, .03, 62], [3.4, .09, 68], [1.2, .7, 84]]) {
+      ctx.lineWidth = lw;
+      for (let s = 0; s < n - 1; s += CH) {
+        const e = Math.min(s + CH, n - 1), mid = (s + e) >> 1;
+        ctx.beginPath(); ctx.moveTo(RP[s*3], RP[s*3+1]);
+        for (let i = s + 1; i <= e; i++) ctx.lineTo(RP[i*3], RP[i*3+1]);
+        ctx.globalAlpha = a * fog(RP[mid*3+2]);
+        ctx.strokeStyle = `hsl(${hue(rose[mid].d)},95%,${l}%)`;
+        ctx.stroke();
+      }
+    }
+
+    // floor ring + Earth at the centre + Venus on the curve
+    ring(1.1, -0.32 * wt.bloom + zTime(0) * wt.time, 'rgb(200,170,255)', .1 + .08 * wt.bloom);
+    axis(wt.time * .6);
+    const g = geoPt(t);
+    const zE = wt.bloom * -0.32 + wt.time * g.zt;
+    const E = proj(0, 0, zE, [0,0,0,0]), V = proj(g.x, g.y, roseZ(g), [0,0,0,0]);
+    ctx.globalAlpha = .3; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(E[0], E[1]); ctx.lineTo(V[0], V[1]); ctx.stroke();
+    glowDot(E[0], E[1], 5 * E[3], '120,200,255');
+    glowDot(V[0], V[1], 5.5 * V[3], '255,205,130');
+  }
+
+  function updateStats() {
+    const d = Math.min(t, CYCLE);
+    $('year').textContent = (d / TE).toFixed(2);
+    $('eo').textContent = (d / TE).toFixed(1);
+    $('vo').textContent = (d / TV).toFixed(1);
+    if (t >= CYCLE) $('done').classList.add('show');
+  }
+
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05); last = now;
+    t += speed * dt * 60;
+
+    const k = 1 - Math.exp(-dt * 2.6);
+    wt.bloom += (target.bloom - wt.bloom) * k;
+    wt.time  += (target.time  - wt.time)  * k;
+    if (!reduce && now - lastInteract > 2500) yaw += 0.1 * dt;
+
+    cY = Math.cos(yaw); sY = Math.sin(yaw); cP = Math.cos(pitch); sP = Math.sin(pitch);
+    S = scale();
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, W, H);
+    drawStars(now);
+    ctx.globalCompositeOperation = 'lighter';
+    mode === 'dance' ? drawDance(now) : drawRose();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+
+    updateStats();
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- interaction ----------
+  const hint = $('hint');
+  const touch = () => { lastInteract = performance.now(); hint.classList.add('gone'); };
+  const ptrs = new Map(); let pinch0 = 0, zoom0 = 1;
+  const pinchDist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 2) { pinch0 = pinchDist(); zoom0 = zoom; }
+    cv.classList.add('grab'); touch();
+  });
+  cv.addEventListener('pointermove', e => {
+    const p = ptrs.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    if (ptrs.size === 1) { yaw -= dx * 0.006; pitch = clamp(pitch - dy * 0.005, 0.02, 1.55); }
+    else if (ptrs.size === 2 && pinch0) zoom = clamp(zoom0 * pinchDist() / pinch0, .5, 2.6);
+    touch();
+  });
+  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; if (!ptrs.size) cv.classList.remove('grab'); };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', e => {
+    e.preventDefault(); zoom = clamp(zoom * Math.exp(-e.deltaY * 0.0012), .5, 2.6); touch();
+  }, { passive: false });
+  cv.addEventListener('dblclick', () => { yaw = 0.5; pitch = 0.95; zoom = 1; });
+  addEventListener('keydown', e => {
+    const m = { ArrowLeft: [-.08, 0], ArrowRight: [.08, 0], ArrowUp: [0, -.06], ArrowDown: [0, .06] }[e.key];
+    if (!m) return; yaw += m[0]; pitch = clamp(pitch + m[1], 0.02, 1.55); touch();
+  });
+
+  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.mode === mode) return;
+    document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b));
+    mode = b.dataset.mode; restart();
+  }));
+  document.querySelectorAll('[data-shape]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-shape]').forEach(x => x.classList.toggle('on', x === b));
+    shape = b.dataset.shape;
+    target.bloom = shape === 'bloom' ? 1 : 0;
+    target.time  = shape === 'time'  ? 1 : 0;
+  }));
+  $('speed').addEventListener('input', e => speed = +e.target.value);
+  $('replay').addEventListener('click', restart);
+  $('save').addEventListener('click', () => {
+    const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(c.width/2, c.height*.42, 0, c.width/2, c.height/2, Math.max(c.width, c.height)*.7);
+    g.addColorStop(0, '#1d1033'); g.addColorStop(.5, '#0c0719'); g.addColorStop(1, '#05040b');
+    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(cv, 0, 0);
+    const a = document.createElement('a');
+    a.download = `venus-flower-${mode}-${shape}.png`; a.href = c.toDataURL('image/png'); a.click();
+  });
+
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 120); });
+  resize(); restart();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
